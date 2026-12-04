@@ -2,6 +2,8 @@
 
 #[derive(Debug, thiserror::Error)]
 pub enum ServiceError {
+    #[error("Conflict: {0}")]
+    Conflict(String),
     #[error("Not Found: {0}")]
     NotFound(String),
     #[error("Bad Request: {0}")]

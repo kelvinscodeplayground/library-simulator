@@ -14,7 +14,15 @@ pub async fn put_book(db_pool: &SqlitePool, book: &AddBookDto) -> Result<()> {
     .bind(&book.title)
     .bind(&book.author)
     .bind(book.published_year);
-    db_pool.execute(query).await?;
+
+    if let Err(sqlx::Error::Database(db_error)) = db_pool.execute(query).await {
+        if db_error.is_unique_violation() {
+            return Err(RepoError::Conflict("Book with this ISBN already exists".into()).into());
+        } else {
+            return Err(RepoError::DatabaseError(db_error.to_string()).into());
+        }
+    }
+
     Ok(())
 }
 

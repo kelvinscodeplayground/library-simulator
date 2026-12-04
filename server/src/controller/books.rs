@@ -3,7 +3,7 @@ use crate::{
     controller::ApiTag,
     dto::add_book_dto::AddBookDto,
     entity::book::Book,
-    error::repo::RepoError,
+    error::{repo::RepoError, service::ServiceError::Conflict},
     repo::base_repo,
     types::{
         app_state::AppState,
@@ -37,7 +37,17 @@ impl BooksController {
         data: Data<&AppState>,
         body: Json<AddBookDto>,
     ) -> Result<PutBookResponseType, PutBookError> {
-        base_repo::books::put_book(&data.db_pool, &body.0).await?;
+        base_repo::books::put_book(&data.db_pool, &body.0)
+            .await
+            .map_err(|e| {
+                if let Some(RepoError::Conflict(s)) = e.downcast_ref::<RepoError>() {
+                    PutBookError::Conflict(Json(ErrorResponse::from(s.clone())))
+                } else {
+                    log::error!("Internal server error: {e:?}");
+                    PutBookError::InternalServerError(Json(ErrorResponse::internal_default()))
+                }
+            })?;
+
         Ok(PutBookResponseType::Success)
     }
 
@@ -91,6 +101,7 @@ impl BooksController {
 }
 
 api_errors!(pub PutBookError {
+    Conflict = 409 => "Book with this ISBN already exists",
     BadRequest = 400 => "Bad request",
 });
 api_errors!(pub GetBookError { });
