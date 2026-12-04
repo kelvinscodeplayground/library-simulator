@@ -2,10 +2,9 @@ use poem_openapi::Object;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, Object)]
-pub struct GetTodoResponse {
-    pub id: u32,
+pub struct AddBookDto {
     pub title: String,
-    pub completed: bool,
+    pub author: String,
+    pub isbn: String,
+    pub published_year: i32,
 }
-
-pub type GetTodoResponses = Vec<GetTodoResponse>;
