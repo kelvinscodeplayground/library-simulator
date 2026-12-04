@@ -22,3 +22,11 @@ pub async fn get_books(db_pool: &DbPool) -> Result<Vec<Book>> {
 
     Ok(books)
 }
+
+pub async fn get_book_by_isbn(db_pool: &DbPool, isbn: &str) -> Result<Book> {
+    let book = match db_pool {
+        Sqlite(pool) => sqlite_repo::books::get_book_by_isbn(&pool, isbn).await?,
+    };
+
+    Ok(book)
+}
