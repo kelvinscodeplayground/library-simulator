@@ -27,6 +27,13 @@ macro_rules! api_errors {
             InternalServerError(poem_openapi::payload::Json<$crate::types::responses::ErrorResponse>),
         }
 
+        impl From<color_eyre::Report> for $name {
+            fn from(e: color_eyre::Report) -> Self {
+                log::error!("Internal server error: {e:?}");
+                Self::InternalServerError(poem_openapi::payload::Json($crate::types::responses::ErrorResponse::internal_default()))
+            }
+        }
+
         impl From<$crate::error::service::ServiceError> for $name {
             fn from(e: $crate::error::service::ServiceError) -> Self {
                 use $crate::error::service::ServiceError;

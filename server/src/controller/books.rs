@@ -1,5 +1,9 @@
-use crate::{api_errors, api_response, controller::ApiTag, dto::add_book_dto::AddBookDto};
+use crate::{
+    api_errors, api_response, controller::ApiTag, dto::add_book_dto::AddBookDto, repo::base_repo,
+    types::app_state::AppState,
+};
 use color_eyre::Result;
+use poem::web::Data;
 use poem_openapi::{
     OpenApi,
     payload::{Json, PlainText},
@@ -17,9 +21,10 @@ impl BooksController {
     #[oai(path = "/books", method = "post")]
     pub async fn put_book(
         &self,
+        data: Data<&AppState>,
         body: Json<AddBookDto>,
     ) -> Result<PutBookResponseType, PutBookError> {
-        println!("Received book: {:?}", body.0);
+        base_repo::books::put_book(&data.db_pool, &body.0).await?;
         Ok(PutBookResponseType::Success)
     }
 }
