@@ -1,5 +1,7 @@
 // __LICENSE__
 
+use poem_openapi::payload::Json;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ServiceError {
     #[error("Conflict: {0}")]

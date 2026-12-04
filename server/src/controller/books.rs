@@ -3,7 +3,7 @@ use crate::{
     controller::ApiTag,
     dto::add_book_dto::AddBookDto,
     entity::book::Book,
-    error::{repo::RepoError, service::ServiceError::Conflict},
+    error::repo::RepoError,
     repo::base_repo,
     types::{
         app_state::AppState,
