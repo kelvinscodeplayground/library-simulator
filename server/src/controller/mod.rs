@@ -1,11 +1,11 @@
 // __LICENSE__
 
-pub mod todo;
+pub mod books;
 
 use poem_openapi::Tags;
 
 #[derive(Tags)]
 enum ApiTag {
-    #[oai(rename = "Todo Controller")]
-    TodoController,
+    #[oai(rename = "Books Controller")]
+    BooksController,
 }
