@@ -18,6 +18,7 @@ pub struct BooksController;
 
 #[OpenApi(tag = "ApiTag::BooksController")]
 impl BooksController {
+    /// Get a list of all books.
     #[oai(path = "/books", method = "get")]
     pub async fn get_books(
         &self,
@@ -29,6 +30,7 @@ impl BooksController {
         ))))
     }
 
+    /// Add a new book to the library.
     #[oai(path = "/books", method = "post")]
     pub async fn put_book(
         &self,
@@ -39,6 +41,7 @@ impl BooksController {
         Ok(PutBookResponseType::Success)
     }
 
+    /// Get details of a book by its ISBN.
     #[oai(path = "/books/:isbn", method = "get")]
     pub async fn get_book_details(
         &self,
@@ -61,6 +64,30 @@ impl BooksController {
             },
         }
     }
+
+    /// Delete a book by its ISBN.
+    #[oai(path = "/books/:isbn", method = "delete")]
+    pub async fn delete_book_by_isbn(
+        &self,
+        data: Data<&AppState>,
+        isbn: Path<String>,
+    ) -> Result<DeleteBookResponseByISBNtype, DeleteBookByISBNError> {
+        let result = base_repo::books::delete_book_by_isbn(&data.db_pool, &isbn).await;
+
+        if let Err(e) = result {
+            if let Some(RepoError::NotFound(_)) = e.downcast_ref::<RepoError>() {
+                return Err(DeleteBookByISBNError::NotFound(Json(
+                    "Book not found".to_string().into(),
+                )));
+            }
+
+            return Err(DeleteBookByISBNError::InternalServerError(Json(
+                ErrorResponse::internal_default(),
+            )));
+        }
+
+        Ok(DeleteBookResponseByISBNtype::Success)
+    }
 }
 
 api_errors!(pub PutBookError {
@@ -70,7 +97,11 @@ api_errors!(pub GetBookError { });
 api_errors!(pub GetBookByISBNError {
     NotFound = 404 => "Book not found",
 });
+api_errors!(pub DeleteBookByISBNError {
+    NotFound = 404 => "Book not found",
+});
 
 api_response!(pub PutBookResponseType, 204, "Book added successfully");
 api_response!(pub GetBookResponseType, 200, Vec<Book>, "List of books");
 api_response!(pub GetBookResponseByISBNType, 200, Book, "Book details by ISBN");
+api_response!(pub DeleteBookResponseByISBNtype, 204, "Book deleted successfully");

@@ -30,3 +30,11 @@ pub async fn get_book_by_isbn(db_pool: &DbPool, isbn: &str) -> Result<Book> {
 
     Ok(book)
 }
+
+pub async fn delete_book_by_isbn(db_pool: &DbPool, isbn: &str) -> Result<()> {
+    match db_pool {
+        Sqlite(pool) => sqlite_repo::books::delete_book_by_isbn(&pool, isbn).await?,
+    };
+
+    Ok(())
+}

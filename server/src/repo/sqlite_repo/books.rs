@@ -40,3 +40,16 @@ pub async fn get_book_by_isbn(db_poos: &SqlitePool, isbn: &str) -> Result<Book> 
         err => Err(RepoError::DatabaseError(err.unwrap_err().to_string()).into()),
     }
 }
+
+pub async fn delete_book_by_isbn(db_pool: &SqlitePool, isbn: &str) -> Result<()> {
+    let query = query("DELETE FROM books WHERE isbn = ?")
+        .bind(isbn)
+        .execute(db_pool)
+        .await?;
+
+    if query.rows_affected() == 0 {
+        return Err(RepoError::NotFound("".into()).into());
+    }
+
+    Ok(())
+}
