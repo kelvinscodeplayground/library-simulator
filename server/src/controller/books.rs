@@ -28,4 +28,4 @@ api_errors!(pub PutBookError {
     BadRequest = 400 => "Bad request",
 });
 
-api_response!(pub PutBookResponseType, 204);
+api_response!(pub PutBookResponseType, 204, "Book added successfully");
