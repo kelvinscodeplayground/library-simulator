@@ -10,6 +10,7 @@ use crate::types::{app_state::AppState, db_pool::DbPool};
 
 mod controller;
 mod dto;
+mod entity;
 mod error;
 mod repo;
 mod types;

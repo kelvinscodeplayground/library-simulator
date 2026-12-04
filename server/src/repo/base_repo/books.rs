@@ -2,6 +2,7 @@ use color_eyre::eyre::Result;
 
 use crate::{
     dto::add_book_dto::AddBookDto,
+    entity::book::Book,
     repo::sqlite_repo,
     types::db_pool::DbPool::{self, Sqlite},
 };
@@ -12,4 +13,12 @@ pub async fn put_book(db_pool: &DbPool, book: &AddBookDto) -> Result<()> {
     }
 
     Ok(())
+}
+
+pub async fn get_books(db_pool: &DbPool) -> Result<Vec<Book>> {
+    let books = match db_pool {
+        Sqlite(pool) => sqlite_repo::books::get_books(&pool).await?,
+    };
+
+    Ok(books)
 }
