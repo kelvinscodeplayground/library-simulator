@@ -1,11 +1,21 @@
 use color_eyre::eyre::Result;
-use sqlx::{SqlitePool, query};
+use sqlx::{SqlitePool, query, query_as};
 use uuid::Uuid;
 
 use crate::{
     dto::add_student_dto::AddStudentDto,
+    entity::student::Student,
     error::repo::RepoError::{self},
 };
+
+pub async fn get_students(db_pool: &SqlitePool) -> Result<Vec<Student>> {
+    let students =
+        query_as::<_, Student>("SELECT uuid, student_id, name, email, created_at FROM students")
+            .fetch_all(db_pool)
+            .await?;
+
+    Ok(students)
+}
 
 pub async fn add_student(db_pool: &SqlitePool, data: &AddStudentDto) -> Result<()> {
     let uuid = Uuid::now_v7().to_string();

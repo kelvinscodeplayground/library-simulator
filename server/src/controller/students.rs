@@ -6,6 +6,7 @@ use crate::{
     api_errors, api_response,
     controller::ApiTag,
     dto::add_student_dto::AddStudentDto,
+    entity::student::Student,
     error::{
         repo,
         service::{NotImplementedError, create_err},
@@ -20,8 +21,12 @@ pub struct StudentsController;
 impl StudentsController {
     #[oai(path = "/", method = "get")]
     /// Get a list of all students.
-    pub async fn get_students(&self) -> Result<(), NotImplementedError> {
-        Err(NotImplementedError::default())
+    pub async fn get_students(
+        &self,
+        data: Data<&AppState>,
+    ) -> Result<GetStudentsResponse, GetSutdentsError> {
+        let result = base_repo::students::get_students(&data.db_pool).await?;
+        Ok(result.into())
     }
 
     #[oai(path = "/", method = "post")]
@@ -47,12 +52,10 @@ impl StudentsController {
     }
 }
 
-api_errors!(pub GetSutdentsError{
-    NotImplemented = 501 => "The requested operation is not implemented",
-});
+api_errors!(pub GetSutdentsError{ });
 api_errors!(pub AddStudentError {
     Conflict = 409 => "A student with the same ID already exists",
 });
 
-api_response!(pub GetStudentsResponse, 200);
+api_response!(pub GetStudentsResponse, 200, Vec<Student>, "List of students");
 api_response!(pub AddStudentResponse, 204, "Student Created");
