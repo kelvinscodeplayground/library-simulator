@@ -92,3 +92,5 @@ macro_rules! api_response {
         }
     };
 }
+
+api_response!(pub NoContentResponse, 204, "No Content");

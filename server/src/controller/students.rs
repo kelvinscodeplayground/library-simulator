@@ -9,10 +9,10 @@ use crate::{
     entity::student::Student,
     error::{
         repo,
-        service::{NotImplementedError, create_err},
+        service::{DefaultServiceError, create_err},
     },
     repo::base_repo,
-    types::app_state::AppState,
+    types::{app_state::AppState, responses::NoContentResponse},
 };
 
 pub struct StudentsController;
@@ -24,7 +24,7 @@ impl StudentsController {
     pub async fn get_students(
         &self,
         data: Data<&AppState>,
-    ) -> Result<GetStudentsResponse, GetSutdentsError> {
+    ) -> Result<GetStudentsResponse, DefaultServiceError> {
         let result = base_repo::students::get_students(&data.db_pool).await?;
         Ok(result.into())
     }
@@ -52,7 +52,6 @@ impl StudentsController {
     }
 }
 
-api_errors!(pub GetSutdentsError{ });
 api_errors!(pub AddStudentError {
     Conflict = 409 => "A student with the same ID already exists",
 });
