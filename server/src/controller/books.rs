@@ -13,10 +13,10 @@ use poem_openapi::{OpenApi, param::Path, payload::Json};
 
 pub struct BooksController;
 
-#[OpenApi(tag = "ApiTag::BooksController")]
+#[OpenApi(tag = "ApiTag::BooksController", prefix_path = "/books")]
 impl BooksController {
     /// Get a list of all books.
-    #[oai(path = "/books", method = "get")]
+    #[oai(path = "/", method = "get")]
     pub async fn get_books(
         &self,
         data: Data<&AppState>,
@@ -26,7 +26,7 @@ impl BooksController {
     }
 
     /// Add a new book to the library.
-    #[oai(path = "/books", method = "post")]
+    #[oai(path = "/", method = "post")]
     pub async fn put_book(
         &self,
         data: Data<&AppState>,
@@ -47,7 +47,7 @@ impl BooksController {
     }
 
     /// Get details of a book by its ISBN.
-    #[oai(path = "/books/:isbn", method = "get")]
+    #[oai(path = "/:isbn", method = "get")]
     pub async fn get_book_details(
         &self,
         data: Data<&AppState>,
@@ -71,7 +71,7 @@ impl BooksController {
     }
 
     /// Delete a book by its ISBN.
-    #[oai(path = "/books/:isbn", method = "delete")]
+    #[oai(path = "/:isbn", method = "delete")]
     pub async fn delete_book_by_isbn(
         &self,
         data: Data<&AppState>,
