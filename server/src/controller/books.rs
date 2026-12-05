@@ -3,12 +3,9 @@ use crate::{
     controller::ApiTag,
     dto::add_book_dto::AddBookDto,
     entity::book::Book,
-    error::repo::RepoError,
+    error::{repo::RepoError, service::create_err},
     repo::base_repo,
-    types::{
-        app_state::AppState,
-        responses::{BaseResponse, ErrorResponse},
-    },
+    types::app_state::AppState,
 };
 use color_eyre::Result;
 use poem::web::Data;
@@ -25,9 +22,7 @@ impl BooksController {
         data: Data<&AppState>,
     ) -> Result<GetBookResponseType, GetBookError> {
         let results = base_repo::books::get_books(&data.db_pool).await?;
-        Ok(GetBookResponseType::Success(Json(BaseResponse::from(
-            results,
-        ))))
+        Ok(results.into())
     }
 
     /// Add a new book to the library.
@@ -41,14 +36,14 @@ impl BooksController {
             .await
             .map_err(|e| {
                 if let Some(RepoError::Conflict(s)) = e.downcast_ref::<RepoError>() {
-                    PutBookError::Conflict(Json(ErrorResponse::from(s.clone())))
+                    create_err(PutBookError::Conflict, Some(s.clone()))
                 } else {
                     log::error!("Internal server error: {e:?}");
-                    PutBookError::InternalServerError(Json(ErrorResponse::internal_default()))
+                    PutBookError::default()
                 }
             })?;
 
-        Ok(PutBookResponseType::Success)
+        Ok(Default::default())
     }
 
     /// Get details of a book by its ISBN.
@@ -58,21 +53,21 @@ impl BooksController {
         data: Data<&AppState>,
         isbn: Path<String>,
     ) -> Result<GetBookResponseByISBNType, GetBookByISBNError> {
-        let result = base_repo::books::get_book_by_isbn(&data.db_pool, &isbn).await;
-        match result {
-            Ok(book) => Ok(GetBookResponseByISBNType::Success(Json(book.into()))),
-            Err(e) => match e.downcast_ref::<RepoError>() {
-                Some(RepoError::NotFound(_)) => Err(GetBookByISBNError::NotFound(Json(
-                    ErrorResponse::from("Book not found".to_string()),
-                ))),
-                err => {
-                    log::error!("Internal server error: {err:?}");
-                    Err(GetBookByISBNError::InternalServerError(Json(
-                        ErrorResponse::internal_default(),
-                    )))
+        let result = base_repo::books::get_book_by_isbn(&data.db_pool, &isbn)
+            .await
+            .map_err(|e| {
+                if let Some(RepoError::NotFound(_)) = e.downcast_ref::<RepoError>() {
+                    create_err(
+                        GetBookByISBNError::NotFound,
+                        Some(format!("Book with ISBN {} not found", isbn.clone()).into()),
+                    )
+                } else {
+                    log::error!("Internal server error: {e:?}");
+                    GetBookByISBNError::default()
                 }
-            },
-        }
+            })?;
+
+        Ok(result.into())
     }
 
     /// Delete a book by its ISBN.
@@ -82,21 +77,21 @@ impl BooksController {
         data: Data<&AppState>,
         isbn: Path<String>,
     ) -> Result<DeleteBookResponseByISBNtype, DeleteBookByISBNError> {
-        let result = base_repo::books::delete_book_by_isbn(&data.db_pool, &isbn).await;
+        base_repo::books::delete_book_by_isbn(&data.db_pool, &isbn)
+            .await
+            .map_err(|e| {
+                if let Some(RepoError::NotFound(_)) = e.downcast_ref::<RepoError>() {
+                    create_err(
+                        DeleteBookByISBNError::NotFound,
+                        Some(format!("Book with ISBN {} not found", isbn.clone()).into()),
+                    )
+                } else {
+                    log::error!("Internal server error: {e:?}");
+                    DeleteBookByISBNError::from("Internal Server Error".to_string())
+                }
+            })?;
 
-        if let Err(e) = result {
-            if let Some(RepoError::NotFound(_)) = e.downcast_ref::<RepoError>() {
-                return Err(DeleteBookByISBNError::NotFound(Json(
-                    "Book not found".to_string().into(),
-                )));
-            }
-
-            return Err(DeleteBookByISBNError::InternalServerError(Json(
-                ErrorResponse::internal_default(),
-            )));
-        }
-
-        Ok(DeleteBookResponseByISBNtype::Success)
+        Ok(Default::default())
     }
 }
 
