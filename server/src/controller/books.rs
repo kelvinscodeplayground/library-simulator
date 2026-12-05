@@ -87,7 +87,7 @@ impl BooksController {
                     )
                 } else {
                     log::error!("Internal server error: {e:?}");
-                    DeleteBookByISBNError::from("Internal Server Error".to_string())
+                    Default::default()
                 }
             })?;
 
