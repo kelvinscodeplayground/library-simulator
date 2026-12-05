@@ -12,7 +12,7 @@ use crate::{
         service::{DefaultServiceError, create_err},
     },
     repo::base_repo,
-    types::{app_state::AppState, responses::NoContentResponse},
+    types::app_state::AppState,
 };
 
 pub struct StudentsController;
