@@ -54,3 +54,18 @@ pub async fn add_student(db_pool: &SqlitePool, data: &AddStudentDto) -> Result<(
 
     Ok(())
 }
+
+pub async fn delete_user(db_pool: &SqlitePool, student_id: &str) -> Result<()> {
+    let query = query("DELETE FROM students WHERE student_id = ?").bind(student_id);
+    let result = query.execute(db_pool).await?;
+
+    if result.rows_affected() == 0 {
+        return Err(RepoError::NotFound(format!(
+            "Student with student_id '{}' not found",
+            student_id
+        ))
+        .into());
+    }
+
+    Ok(())
+}

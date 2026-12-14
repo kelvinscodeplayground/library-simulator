@@ -27,3 +27,11 @@ pub async fn add_student(db_pool: &DbPool, data: &AddStudentDto) -> Result<()> {
 
     Ok(())
 }
+
+pub async fn delete_student(db_pool: &DbPool, student_id: &str) -> Result<()> {
+    match db_pool {
+        DbPool::Sqlite(pool) => sqlite_repo::students::delete_user(&pool, student_id).await?,
+    }
+
+    Ok(())
+}

@@ -70,12 +70,36 @@ impl StudentsController {
             })?;
         Ok(student.into())
     }
+
+    #[oai(path = "/:student_id", method = "delete")]
+    pub async fn delete_student(
+        &self,
+        data: Data<&AppState>,
+        student_id: Path<String>,
+    ) -> Result<(), DeleteStudentByIdError> {
+        base_repo::students::delete_student(&data.db_pool, &student_id)
+            .await
+            .map_err(|e| match e.downcast_ref::<repo::RepoError>() {
+                Some(repo::RepoError::NotFound(msg)) => {
+                    create_err(DeleteStudentByIdError::NotFound, Some(msg.clone()))
+                }
+                _ => {
+                    log::error!("Internal server error: {e:?}");
+                    DeleteStudentByIdError::default()
+                }
+            })?;
+
+        Ok(())
+    }
 }
 
 api_errors!(pub AddStudentError {
     Conflict = 409 => "A student with the same ID already exists",
 });
 api_errors!(pub GetStudentByIdError {
+    NotFound = 404 => "Student not found",
+});
+api_errors!(pub DeleteStudentByIdError {
     NotFound = 404 => "Student not found",
 });
 
