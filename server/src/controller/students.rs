@@ -1,6 +1,6 @@
 use color_eyre::eyre::Result;
 use poem::web::Data;
-use poem_openapi::{OpenApi, payload::Json};
+use poem_openapi::{OpenApi, param::Path, payload::Json};
 
 use crate::{
     api_errors, api_response,
@@ -50,11 +50,35 @@ impl StudentsController {
 
         Ok(Default::default())
     }
+
+    #[oai(path = "/:student_id", method = "get")]
+    pub async fn get_student_by_id(
+        &self,
+        data: Data<&AppState>,
+        student_id: Path<String>,
+    ) -> Result<GetStudentByIdResponse, GetStudentByIdError> {
+        let student = base_repo::students::get_student_by_id(&data.db_pool, &student_id)
+            .await
+            .map_err(|e| match e.downcast_ref::<repo::RepoError>() {
+                Some(repo::RepoError::NotFound(msg)) => {
+                    create_err(GetStudentByIdError::NotFound, Some(msg.clone()))
+                }
+                _ => {
+                    log::error!("Internal server error: {e:?}");
+                    GetStudentByIdError::default()
+                }
+            })?;
+        Ok(student.into())
+    }
 }
 
 api_errors!(pub AddStudentError {
     Conflict = 409 => "A student with the same ID already exists",
 });
+api_errors!(pub GetStudentByIdError {
+    NotFound = 404 => "Student not found",
+});
 
 api_response!(pub GetStudentsResponse, 200, Vec<Student>, "List of students");
 api_response!(pub AddStudentResponse, 204, "Student Created");
+api_response!(pub GetStudentByIdResponse, 200, Student, "Student details");

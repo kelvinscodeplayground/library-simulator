@@ -17,6 +17,24 @@ pub async fn get_students(db_pool: &SqlitePool) -> Result<Vec<Student>> {
     Ok(students)
 }
 
+pub async fn get_student_by_id(db_pool: &SqlitePool, student_id: &str) -> Result<Student> {
+    let student = query_as::<_, Student>(
+        "SELECT uuid, student_id, name, email, created_at FROM students WHERE student_id = ?",
+    )
+    .bind(student_id)
+    .fetch_one(db_pool)
+    .await
+    .map_err(|e| match e {
+        sqlx::Error::RowNotFound => RepoError::NotFound(format!(
+            "Student with student_id '{}' not found",
+            student_id
+        )),
+        _ => RepoError::DatabaseError(e.to_string()),
+    })?;
+
+    Ok(student)
+}
+
 pub async fn add_student(db_pool: &SqlitePool, data: &AddStudentDto) -> Result<()> {
     let uuid = Uuid::now_v7().to_string();
     let query = query(

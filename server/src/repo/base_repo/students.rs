@@ -12,6 +12,14 @@ pub async fn get_students(db_pool: &DbPool) -> Result<Vec<Student>> {
     Ok(students)
 }
 
+pub async fn get_student_by_id(db_pool: &DbPool, student_id: &str) -> Result<Student> {
+    let student = match db_pool {
+        DbPool::Sqlite(pool) => sqlite_repo::students::get_student_by_id(&pool, student_id).await?,
+    };
+
+    Ok(student)
+}
+
 pub async fn add_student(db_pool: &DbPool, data: &AddStudentDto) -> Result<()> {
     match db_pool {
         DbPool::Sqlite(pool) => sqlite_repo::students::add_student(&pool, &data).await?,
