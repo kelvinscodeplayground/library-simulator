@@ -23,3 +23,17 @@ pub async fn list_borrow_records(
 
     Ok(records)
 }
+
+pub async fn get_borrow_record_details_by_id(
+    db_pool: &DbPool,
+    record_uuid: &str,
+) -> Result<crate::dto::get_borrow_record_details::GetBorrowRecordDetails> {
+    let record_details = match db_pool {
+        DbPool::Sqlite(pool) => {
+            sqlite_repo::borrow_records::get_borrow_record_details_by_id(&pool, &record_uuid)
+        }
+    }
+    .await?;
+
+    Ok(record_details)
+}

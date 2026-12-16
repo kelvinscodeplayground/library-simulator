@@ -2,7 +2,10 @@ use color_eyre::Result;
 use sqlx::SqlitePool;
 
 use crate::{
-    dto::add_borrow_record::AddBorrowRecordDto, entity::borrow_record::BorrowRecord,
+    dto::{
+        add_borrow_record::AddBorrowRecordDto, get_borrow_record_details::GetBorrowRecordDetails,
+    },
+    entity::borrow_record::BorrowRecord,
     error::repo::RepoError,
 };
 
@@ -61,4 +64,31 @@ pub async fn list_borrow_records(db_pool: &SqlitePool) -> Result<Vec<BorrowRecor
     .await?;
 
     Ok(records)
+}
+
+pub async fn get_borrow_record_details_by_id(
+    db_pool: &SqlitePool,
+    record_uuid: &str,
+) -> Result<GetBorrowRecordDetails> {
+    let result = sqlx::query_as::<_, GetBorrowRecordDetails>(
+        r#"
+        SELECT br.uuid, br.student_uuid, br.book_uuid, br.borrow_date, br.return_date, br.duration,
+               s.name AS student_name, b.title AS book_title, b.isbn AS book_isbn
+        FROM borrow_records br
+        JOIN students s ON br.student_uuid = s.uuid
+        JOIN books b ON br.book_uuid = b.uuid
+        WHERE br.uuid = ?
+        "#,
+    )
+    .bind(record_uuid)
+    .fetch_one(db_pool)
+    .await
+    .map_err(|e| match e {
+        sqlx::Error::RowNotFound => {
+            RepoError::NotFound(format!("Borrow record with ID '{}' not found", record_uuid))
+        }
+        _ => RepoError::DatabaseError(e.to_string()),
+    })?;
+
+    Ok(result)
 }

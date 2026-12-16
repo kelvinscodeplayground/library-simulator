@@ -1,7 +1,9 @@
 use crate::{
     api_errors, api_response,
     controller::ApiTag,
-    dto::add_borrow_record::AddBorrowRecordDto,
+    dto::{
+        add_borrow_record::AddBorrowRecordDto, get_borrow_record_details::GetBorrowRecordDetails,
+    },
     entity::borrow_record::BorrowRecord,
     error::{
         repo::RepoError,
@@ -59,11 +61,31 @@ impl BookBorrowingController {
     #[oai(path = "/:record_id", method = "get")]
     async fn get_borrow_record_by_id(
         &self,
-        _data: Data<&AppState>,
+        data: Data<&AppState>,
         record_id: Path<String>,
-    ) -> Result<NoContentResponse, NotImplementedError> {
-        log::debug!("record_id: {:?}", record_id.as_str());
-        Err(NotImplementedError::default())
+    ) -> Result<GetBorrowRecordDetailsResponse, GetBorrowRecordDetailsError> {
+        let result = base_repo::borrow_records::get_borrow_record_details_by_id(
+            &data.db_pool,
+            record_id.as_str(),
+        )
+        .await
+        .map_err(
+            |e| match e.downcast_ref::<crate::error::repo::RepoError>() {
+                Some(RepoError::NotFound(_)) => create_err(
+                    GetBorrowRecordDetailsError::NotFound,
+                    Some(format!(
+                        "Borrow record with ID '{}' not found",
+                        record_id.as_str()
+                    )),
+                ),
+                _ => {
+                    log::error!("Internal server error: {e:?}");
+                    Default::default()
+                }
+            },
+        )?;
+
+        Ok(result.into())
     }
 }
 
@@ -72,5 +94,9 @@ api_errors!(pub AddBorrowRecordError {
     NotFound = 404 => "Student or Book not found",
     BadRequest = 400 => "Invalid request parameters",
 });
+api_errors!(pub GetBorrowRecordDetailsError {
+    NotFound = 404 => "Borrow record not found",
+});
 
 api_response!(pub ListBorrowRecordResponse, 200, Vec<BorrowRecord>, "List of borrow records");
+api_response!(pub GetBorrowRecordDetailsResponse, 200, GetBorrowRecordDetails, "Borrow record details");
