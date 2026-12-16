@@ -1,5 +1,6 @@
 // __LICENSE__
 
+pub mod book_borrowing;
 pub mod books;
 pub mod students;
 
@@ -11,4 +12,6 @@ enum ApiTag {
     BooksController,
     #[oai(rename = "Students Controller")]
     StudentsController,
+    #[oai(rename = "Book Borrowing Controller")]
+    BookBorrowingController,
 }

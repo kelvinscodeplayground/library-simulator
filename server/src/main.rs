@@ -28,6 +28,7 @@ async fn main() -> Result<()> {
         (
             controller::books::BooksController,
             controller::students::StudentsController,
+            controller::book_borrowing::BookBorrowingController,
         ),
         API_TITLE,
         API_VERSION,
