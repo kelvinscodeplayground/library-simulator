@@ -1,0 +1,52 @@
+use color_eyre::Result;
+use sqlx::SqlitePool;
+
+use crate::{
+    dto::add_borrow_record::AddBorrowRecordDto, entity::borrow_record::BorrowRecord,
+    error::repo::RepoError,
+};
+
+pub async fn add_borrow_record(db_pool: &SqlitePool, body: &AddBorrowRecordDto) -> Result<()> {
+    let mut record = BorrowRecord::new(None);
+    record.student_uuid = body.student_uuid.clone();
+    record.book_uuid = body.book_uuid.clone();
+    record.borrow_date = body.borrow_date.clone();
+
+    sqlx::query(
+        r#"
+        INSERT INTO borrow_records (uuid, student_uuid, book_uuid, borrow_date, return_date, duration)
+        VALUES (?, ?, ?, ?, ?, ?)
+        "#,
+    ).bind(&record.uuid)
+    .bind(&record.student_uuid)
+    .bind(&record.book_uuid)
+    .bind(record.borrow_date)
+    .bind(record.return_date)
+    .bind(record.duration)
+    .execute(db_pool)
+    .await
+    .map_err(|e| {
+        match e {
+            sqlx::Error::Database(db_err) => {
+                if db_err.is_foreign_key_violation() {
+                    return RepoError::ParameterError(
+                        "Student or Book does not exist".into(),
+                    ) ;
+                } else if db_err.is_unique_violation() {
+                    return crate::error::repo::RepoError::Conflict(
+                        "Borrow record already exists".into(),
+                    );
+                } else {
+                    log::error!("Database error: {db_err:?}");
+                    return crate::error::repo::RepoError::DatabaseError(db_err.to_string());
+                }
+            }
+            _ => {
+                log::error!("Database error: {e:?}");
+                return RepoError::DatabaseError(e.to_string())
+            }
+        }
+    })?;
+
+    Ok(())
+}

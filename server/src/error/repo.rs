@@ -8,4 +8,6 @@ pub enum RepoError {
     NotFound(String),
     #[error("Database error: {0}")]
     DatabaseError(String),
+    #[error("Parameter error: {0}")]
+    ParameterError(String),
 }
