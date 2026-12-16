@@ -50,3 +50,15 @@ pub async fn add_borrow_record(db_pool: &SqlitePool, body: &AddBorrowRecordDto) 
 
     Ok(())
 }
+
+pub async fn list_borrow_records(db_pool: &SqlitePool) -> Result<Vec<BorrowRecord>> {
+    let records = sqlx::query_as::<_, BorrowRecord>(
+        r#"
+        SELECT * FROM borrow_records
+        "#,
+    )
+    .fetch_all(db_pool)
+    .await?;
+
+    Ok(records)
+}

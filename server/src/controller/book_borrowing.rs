@@ -1,7 +1,8 @@
 use crate::{
-    api_errors,
+    api_errors, api_response,
     controller::ApiTag,
     dto::add_borrow_record::AddBorrowRecordDto,
+    entity::borrow_record::BorrowRecord,
     error::{
         repo::RepoError,
         service::{NotImplementedError, create_err},
@@ -10,7 +11,7 @@ use crate::{
     types::{app_state::AppState, responses::NoContentResponse},
 };
 use poem::web::Data;
-use poem_openapi::{OpenApi, payload::Json};
+use poem_openapi::{OpenApi, param::Path, payload::Json};
 
 pub struct BookBorrowingController;
 
@@ -40,6 +41,30 @@ impl BookBorrowingController {
             )?;
         Ok(Default::default())
     }
+
+    #[oai(path = "/", method = "get")]
+    async fn list_borrow_records(
+        &self,
+        data: Data<&AppState>,
+    ) -> Result<ListBorrowRecordResponse, NotImplementedError> {
+        let records = base_repo::borrow_records::list_borrow_records(&data.db_pool)
+            .await
+            .map_err(|e| {
+                log::error!("Internal server error: {e:?}");
+                NotImplementedError::default()
+            })?;
+        Ok(records.into())
+    }
+
+    #[oai(path = "/:record_id", method = "get")]
+    async fn get_borrow_record_by_id(
+        &self,
+        _data: Data<&AppState>,
+        record_id: Path<String>,
+    ) -> Result<NoContentResponse, NotImplementedError> {
+        log::debug!("record_id: {:?}", record_id.as_str());
+        Err(NotImplementedError::default())
+    }
 }
 
 api_errors!(pub AddBorrowRecordError {
@@ -47,3 +72,5 @@ api_errors!(pub AddBorrowRecordError {
     NotFound = 404 => "Student or Book not found",
     BadRequest = 400 => "Invalid request parameters",
 });
+
+api_response!(pub ListBorrowRecordResponse, 200, Vec<BorrowRecord>, "List of borrow records");
