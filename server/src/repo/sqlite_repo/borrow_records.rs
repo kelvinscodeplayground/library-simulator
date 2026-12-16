@@ -92,3 +92,26 @@ pub async fn get_borrow_record_details_by_id(
 
     Ok(result)
 }
+
+pub async fn return_borrowed_book(db_pool: &SqlitePool, record_uuid: &str) -> Result<()> {
+    let return_date = chrono::Utc::now().timestamp();
+    sqlx::query(
+        r#"
+        UPDATE borrow_records
+        SET return_date = ?
+        WHERE uuid = ?
+        "#,
+    )
+    .bind(return_date)
+    .bind(record_uuid)
+    .execute(db_pool)
+    .await
+    .map_err(|e| match e {
+        sqlx::Error::RowNotFound => {
+            RepoError::NotFound(format!("Borrow record with ID '{}' not found", record_uuid))
+        }
+        _ => RepoError::DatabaseError(e.to_string()),
+    })?;
+
+    Ok(())
+}

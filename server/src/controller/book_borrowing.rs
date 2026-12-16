@@ -87,6 +87,31 @@ impl BookBorrowingController {
 
         Ok(result.into())
     }
+
+    #[oai(path = "/:record_id/return", method = "post")]
+    pub async fn return_borrowed_book(
+        &self,
+        data: Data<&AppState>,
+        record_id: Path<String>,
+    ) -> Result<NoContentResponse, ReturnBorrowedBookError> {
+        base_repo::borrow_records::return_borrowed_book(&data.db_pool, record_id.as_str())
+            .await
+            .map_err(|e| match e.downcast_ref::<RepoError>() {
+                Some(RepoError::NotFound(_)) => create_err(
+                    ReturnBorrowedBookError::NotFound,
+                    Some(format!(
+                        "Borrow record with ID '{}' not found",
+                        record_id.as_str()
+                    )),
+                ),
+                _ => {
+                    log::error!("Internal server error: {e:?}");
+                    Default::default()
+                }
+            })?;
+
+        Ok(Default::default())
+    }
 }
 
 api_errors!(pub AddBorrowRecordError {
@@ -95,6 +120,9 @@ api_errors!(pub AddBorrowRecordError {
     BadRequest = 400 => "Invalid request parameters",
 });
 api_errors!(pub GetBorrowRecordDetailsError {
+    NotFound = 404 => "Borrow record not found",
+});
+api_errors!(pub ReturnBorrowedBookError {
     NotFound = 404 => "Borrow record not found",
 });
 

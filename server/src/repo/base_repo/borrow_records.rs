@@ -37,3 +37,14 @@ pub async fn get_borrow_record_details_by_id(
 
     Ok(record_details)
 }
+
+pub async fn return_borrowed_book(db_pool: &DbPool, record_uuid: &str) -> Result<()> {
+    match db_pool {
+        DbPool::Sqlite(pool) => {
+            sqlite_repo::borrow_records::return_borrowed_book(&pool, &record_uuid)
+        }
+    }
+    .await?;
+
+    Ok(())
+}
